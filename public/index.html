@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OIP Work Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b3fd9'/><path d='M9 22l7-13 7 13z' fill='white'/></svg>" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="boot" class="boot"><div class="spinner"></div></div>
+
+  <!-- ═════════════ AUTH ═════════════ -->
+  <section id="auth-screen" class="auth hidden">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="logo"><svg viewBox="0 0 32 32"><path d="M8 23l8-15 8 15z" fill="currentColor"/></svg></div>
+        <div>
+          <h1>OIP Work Tracker</h1>
+          <p>Enhancements, CRs, QA, resyncs and incidents, all in one place.</p>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" data-auth-tab="signin" class="active">Sign in</button>
+        <button type="button" data-auth-tab="signup">Create account</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <label class="field signup-only hidden"><span>Full name</span><input name="name" autocomplete="name" /></label>
+        <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+        <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" minlength="6" required /></label>
+        <div id="auth-error" class="form-error"></div>
+        <button class="btn primary block" type="submit" id="auth-submit">Sign in</button>
+        <button type="button" class="link signin-only" id="forgot-btn">Forgot password?</button>
+      </form>
+      <div class="divider"><span>or</span></div>
+      <button class="btn ghost block" id="google-btn" type="button">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Continue with Google
+      </button>
+      <p id="demo-note" class="demo-note hidden">⚠ Demo mode: Firebase isn't configured yet, so accounts and data are saved only in this browser.</p>
+    </div>
+  </section>
+
+  <!-- ═════════════ APP ═════════════ -->
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo"><svg viewBox="0 0 32 32"><path d="M8 23l8-15 8 15z" fill="currentColor"/></svg></div>
+      <nav class="nav">
+        <button data-view="dashboard" class="active">
+          <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg><span>Insights</span>
+        </button>
+        <button data-view="log">
+          <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg><span>Work log</span>
+        </button>
+        <button data-view="report">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" /></svg><span>Report</span>
+        </button>
+      </nav>
+      <div class="nav nav-bottom">
+        <button id="signout-btn" title="Sign out">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg><span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="titles">
+          <h1 id="page-title">Insights</h1>
+          <p id="page-sub">Your work at a glance</p>
+        </div>
+        <div class="top-actions">
+          <div id="period-ctl" class="period">
+            <div class="seg" id="period-seg">
+              <button data-period="week">Week</button>
+              <button data-period="month" class="active">Month</button>
+              <button data-period="year">Year</button>
+            </div>
+            <div class="stepper">
+              <button id="prev-btn" aria-label="Previous">‹</button>
+              <span id="period-label">—</span>
+              <button id="next-btn" aria-label="Next">›</button>
+            </div>
+          </div>
+          <button class="btn primary" id="add-btn"><span class="plus">+</span> Add work</button>
+          <div class="avatar" id="avatar" title=""></div>
+        </div>
+      </header>
+
+      <div id="demo-banner" class="banner hidden">
+        <span><b>Demo mode.</b> Data is stored only in this browser. Add your Firebase config in <code>public/js/firebase-config.js</code> to sync and share.</span>
+        <button class="btn ghost sm" id="sample-btn">Load sample data</button>
+      </div>
+
+      <!-- ── Dashboard ── -->
+      <section id="view-dashboard" class="view">
+        <div class="kpis" id="kpis"></div>
+        <div class="type-strip" id="type-strip"></div>
+
+        <div class="grid grid-2-1">
+          <div class="card">
+            <div class="card-head"><h3>Work trend</h3><span class="muted" id="trend-sub"></span></div>
+            <div class="chart-box tall"><canvas id="chart-trend"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Work mix</h3><span class="muted">by type</span></div>
+            <div class="donut-row">
+              <div class="donut"><canvas id="chart-type"></canvas><div class="donut-center" id="type-center"></div></div>
+              <ul class="legend-list" id="type-legend"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="card">
+            <div class="card-head"><h3>My job vs others</h3></div>
+            <div class="donut-row">
+              <div class="donut"><canvas id="chart-owner"></canvas><div class="donut-center" id="owner-center"></div></div>
+              <ul class="legend-list" id="owner-legend"></ul>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Top clients</h3><span class="muted">tasks</span></div>
+            <div class="chart-box"><canvas id="chart-clients"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Top interfaces</h3><span class="muted">tasks</span></div>
+            <ul class="bar-list" id="iface-list"></ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 id="heat-title">Activity</h3>
+            <div class="heat-legend"><span>Less</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span></div>
+          </div>
+          <div class="heatmap-wrap"><div id="heatmap" class="heatmap"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Recent in this period</h3><button class="link" data-goto="log">View all →</button></div>
+          <div id="recent"></div>
+        </div>
+      </section>
+
+      <!-- ── Work log ── -->
+      <section id="view-log" class="view hidden">
+        <div class="card">
+          <div class="filters">
+            <input id="f-q" class="input grow" placeholder="Search ticket, client, interface, notes…" />
+            <select id="f-type" class="input"><option value="">All types</option></select>
+            <select id="f-owner" class="input">
+              <option value="">Mine + others</option><option value="mine">My job</option><option value="others">Others' job</option>
+            </select>
+            <select id="f-status" class="input"><option value="">Any status</option></select>
+            <input id="f-from" type="date" class="input" title="From" />
+            <input id="f-to" type="date" class="input" title="To" />
+            <button class="btn ghost sm" id="f-clear">Clear</button>
+            <button class="btn ghost sm" id="log-csv">Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Date</th><th>Type</th><th>Ticket</th><th>Client</th><th>Interface</th><th>Owner</th><th>Status</th><th class="num">Hrs</th><th></th></tr></thead>
+              <tbody id="log-body"></tbody>
+            </table>
+          </div>
+          <div id="log-empty" class="empty hidden">No work items match. Click <b>+ Add work</b> to log one.</div>
+          <div class="muted log-count" id="log-count"></div>
+        </div>
+      </section>
+
+      <!-- ── Report ── -->
+      <section id="view-report" class="view hidden">
+        <div class="card report-toolbar no-print">
+          <div class="filters">
+            <label class="inline">From <input id="r-from" type="date" class="input" /></label>
+            <label class="inline">To <input id="r-to" type="date" class="input" /></label>
+            <div class="seg" id="r-quick">
+              <button data-quick="ytd">This year</button>
+              <button data-quick="last-year">Last year</button>
+              <button data-quick="12m">Last 12 months</button>
+              <button data-quick="6m">Last 6 months</button>
+            </div>
+            <span class="grow"></span>
+            <button class="btn ghost sm" id="r-csv">Export CSV</button>
+            <button class="btn primary sm" id="r-print">Print / Save PDF</button>
+          </div>
+        </div>
+        <div id="report" class="report"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ═════════════ ADD / EDIT DIALOG ═════════════ -->
+  <dialog id="work-dialog" class="dialog">
+    <form id="work-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="dlg-title">Add work</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="type-picker" id="type-picker"></div>
+      <div class="form-grid">
+        <label class="field"><span>Date *</span><input name="date" type="date" required /></label>
+        <label class="field"><span>Ticket number *</span><input name="ticket" placeholder="e.g. INC0012345" required /></label>
+        <label class="field"><span>Client name *</span><input name="client" list="dl-clients" required /></label>
+        <label class="field"><span>Interface name *</span><input name="iface" list="dl-ifaces" required /></label>
+        <label class="field"><span>Status</span><select name="status" id="f-dlg-status"></select></label>
+        <label class="field"><span>Hours spent</span><input name="hours" type="number" min="0" step="0.25" placeholder="optional" /></label>
+      </div>
+      <label class="check">
+        <input type="checkbox" name="isMine" checked />
+        <span><b>This is my job</b><small>Untick if you did it for a teammate or as support on someone else's ticket</small></span>
+      </label>
+      <label class="field"><span>Notes</span><textarea name="notes" rows="3" placeholder="What did you do? Outcome, root cause, learnings…"></textarea></label>
+      <div id="work-error" class="form-error"></div>
+      <div class="dialog-foot">
+        <button type="button" class="btn danger sm hidden" id="dlg-delete">Delete</button>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn ghost" data-another="1" id="dlg-another">Save &amp; add another</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <datalist id="dl-clients"></datalist>
+  <datalist id="dl-ifaces"></datalist>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
