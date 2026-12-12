@@ -1,9 +1,10 @@
-import { firebaseConfig } from './firebase-config.js?v=20261212d';
-import { CLIENT_MASTER } from './client-master.js?v=20261212d';
-import { WORK_TYPES, STATUSES, OWNER_COLORS, INTERFACE_TYPES, ENDPOINT_WORDS, NAME_STOP_WORDS, PRIORITIES, CLIENT_STATUSES, ENVIRONMENTS, DEFAULT_CATEGORIES, LEGACY_TYPES, ENDPOINTS, PATTERNS, TICKET_URL, typeById } from './config.js?v=20261212d';
+import { firebaseConfig } from './firebase-config.js?v=20261212e';
+import { WORK_TYPES, STATUSES, OWNER_COLORS, INTERFACE_TYPES, ENDPOINT_WORDS, NAME_STOP_WORDS, PRIORITIES, CLIENT_STATUSES, ENVIRONMENTS, DEFAULT_CATEGORIES, LEGACY_TYPES, ENDPOINTS, PATTERNS, TICKET_URL, typeById } from './config.js?v=20261212e';
 
 const configured = !!firebaseConfig?.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_') && !new URLSearchParams(location.search).has('demo');
-const api = configured ? await import('./backend-firebase.js?v=20261212d') : await import('./backend-local.js?v=20261212d');
+// The company client list is optional: it's left out of the public deployment (new accounts import the sheet instead).
+const CLIENT_MASTER = await import('./client-master.js?v=20261212e').then(m => m.CLIENT_MASTER || []).catch(() => []);
+const api = configured ? await import('./backend-firebase.js?v=20261212e') : await import('./backend-local.js?v=20261212e');
 
 /* ═══════════ helpers ═══════════ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -2697,7 +2698,9 @@ function onCallReport(from, to) {
 /* ═══════════ SAMPLE DATA (demo mode) ═══════════ */
 function sampleData() {
   const IF = ['Sales Order', 'Invoice', 'Customer Master', 'Material Master', 'Stock Update', 'Price Master', 'Payment Collection', 'GRN', 'Scheme Sync', 'Credit Note'];
-  const picked = CLIENT_MASTER.filter(m => m.status === 'Active').map(m => m.name).sort(() => Math.random() - 0.5).slice(0, 10);
+  const active = CLIENT_MASTER.filter(m => m.status === 'Active').map(m => m.name);
+  const picked = (active.length ? active : ['Acme Foods', 'Blue Hills Dairy', 'Coral Paints', 'Delta Pharma', 'Evergreen Agro', 'Fusion Beverages', 'Granite Cements', 'Harbor Retail'])
+    .sort(() => Math.random() - 0.5).slice(0, 10);
   const clients = Object.fromEntries(picked.map(c => [c, [...IF].sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 4))]));
   const weights = { enhancement: 2, cr: 3, qa: 5, other: 5 };
   const pool = Object.entries(weights).flatMap(([k, n]) => Array(n).fill(k));

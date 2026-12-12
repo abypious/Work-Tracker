@@ -10,7 +10,7 @@ import {
 import {
   getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, setDoc, getDocs,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { firebaseConfig } from './firebase-config.js?v=20261212d';
+import { firebaseConfig } from './firebase-config.js?v=20261212e';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
