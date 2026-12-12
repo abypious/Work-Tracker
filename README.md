@@ -28,7 +28,8 @@ firebase deploy          # hosting + firestore rules
 The app goes live at https://work-tracker-f6f3e.web.app. Each friend creates their own account, and their data stays private.
 
 ## Data model
-`users/{uid}/works/{id}` → `{ date, type, ticket, client, iface, status, hours, isMine, notes, createdAt, updatedAt }`
+- `users/{uid}/works/{id}` → `{ date, type, ticket, client, iface, ifaceType, pattern, category, status, isMine, docUrl, docName, notes, createdAt, updatedAt }`
+- `users/{uid}/meta/catalog` → `{ version, me, clients: [{ name, group, interfaces, priority, env, oipPoc, oipSpoc, bizomPoc, bizomSpoc, status }], notDupes }`
 
 ## Customising
 - Work types, colours and statuses: `public/js/config.js`
@@ -40,3 +41,5 @@ The app goes live at https://work-tracker-f6f3e.web.app. Each friend creates the
 - Insights for week, month or year: KPIs with change vs the previous period, a stacked trend chart, work mix by type, my job vs others, top clients, top interfaces, a yearly activity heatmap
 - Work log with search and filters, plus CSV export
 - Performance report for any date range: summary paragraph, breakdowns by type, month and client, the full ticket list, and Print / Save as PDF
+- Duplicate check: saving an entry with the same type, client and interface as an existing one, and the same ticket or the same day, shows a warning with **Save anyway**. New client and interface names that look like existing ones (`Sales_Ordr` ~ `Sales Order`) get a "use it" hint, and look-alike new clients in a sheet import start unticked. The **Duplicates** page lists every suspected duplicate (work entries, clients, interfaces, interface types, categories). There you can delete the extra entry, merge names (this updates all logged work and the client list), or mark a group **Not duplicates** so it isn't flagged again.
+- Import work (Work log → **⬆ Import work**): paste rows from Excel or upload .xlsx/.csv/.tsv. Without a header the column order is *Ticket · Client · Type · Date · Interface · Pattern · Interface type · My job (YES/NO) · Notes*. The preview maps unknown client names to existing clients (you choose), fixes patterns that contradict the interface name, standardises interface types (each one editable), and unticks rows that are already logged.

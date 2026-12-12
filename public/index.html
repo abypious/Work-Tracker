@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b3fd9'/><path d='M9 22l7-13 7 13z' fill='white'/></svg>" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20261212d" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -21,7 +21,7 @@
         <div class="logo"><svg viewBox="0 0 32 32"><path d="M8 23l8-15 8 15z" fill="currentColor"/></svg></div>
         <div>
           <h1>OIP Work Tracker</h1>
-          <p>Enhancements, CRs, QA, resyncs and incidents, all in one place.</p>
+          <p>Enhancements, CRs, QA, incidents, resyncs and more, all in one place.</p>
         </div>
       </div>
       <div class="tabs" role="tablist">
@@ -53,14 +53,29 @@
         <button data-view="dashboard" class="active">
           <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg><span>Insights</span>
         </button>
+        <button data-view="clients">
+          <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01" /></svg><span>Clients</span>
+        </button>
+        <button data-view="directory">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></svg><span>Client list</span>
+        </button>
         <button data-view="log">
           <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg><span>Work log</span>
+        </button>
+        <button data-view="oncall">
+          <svg viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg><span>On-call</span>
+        </button>
+        <button data-view="dupes" class="nav-dupes">
+          <svg viewBox="0 0 24 24"><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /></svg><span>Duplicates</span><b class="nav-badge hidden" id="dup-badge"></b>
         </button>
         <button data-view="report">
           <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5" /></svg><span>Report</span>
         </button>
       </nav>
       <div class="nav nav-bottom">
+        <button data-view="profile">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8" /></svg><span>Profile</span>
+        </button>
         <button id="signout-btn" title="Sign out">
           <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg><span>Sign out</span>
         </button>
@@ -74,6 +89,7 @@
           <p id="page-sub">Your work at a glance</p>
         </div>
         <div class="top-actions">
+          <select id="dash-client" class="input client-select" title="Filter insights by client"><option value="">All clients</option></select>
           <div id="period-ctl" class="period">
             <div class="seg" id="period-seg">
               <button data-period="week">Week</button>
@@ -86,8 +102,9 @@
               <button id="next-btn" aria-label="Next">›</button>
             </div>
           </div>
+          <button class="btn ghost" id="mark-btn" title="Mark on-call, leave or holiday">📅 Mark days</button>
           <button class="btn primary" id="add-btn"><span class="plus">+</span> Add work</button>
-          <div class="avatar" id="avatar" title=""></div>
+          <button class="avatar" id="avatar" title="" aria-label="Open profile"></button>
         </div>
       </header>
 
@@ -133,9 +150,40 @@
           </div>
         </div>
 
+        <div class="card" id="pattern-card">
+          <div class="card-head"><h3>Integration patterns</h3><span class="muted" id="pattern-sub">source → target</span></div>
+          <div class="pattern-wrap">
+            <div class="table-wrap" style="margin-top:0"><table class="table matrix" id="pattern-matrix"></table></div>
+            <ul class="bar-list" id="pattern-list"></ul>
+          </div>
+        </div>
+
+        <div class="card" id="itype-card">
+          <div class="card-head"><h3>Interface types</h3><span class="muted" id="itype-sub"></span></div>
+          <ul class="bar-list" id="itype-list"></ul>
+        </div>
+
+        <div class="card" id="category-card">
+          <div class="card-head"><h3>Other work by category</h3><span class="muted" id="category-sub"></span></div>
+          <ul class="bar-list" id="category-list"></ul>
+        </div>
+
+        <div class="card" id="client-breakdown-card">
+          <div class="card-head"><h3>Client breakdown</h3><span class="muted">click a client for details</span></div>
+          <div class="table-wrap" style="margin-top:0">
+            <table class="table">
+              <thead id="cb-head"></thead>
+              <tbody id="cb-body"></tbody>
+            </table>
+          </div>
+          <div id="cb-empty" class="empty hidden">No client work in this period.</div>
+        </div>
+
         <div class="card">
           <div class="card-head"><h3 id="heat-title">Activity</h3>
-            <div class="heat-legend"><span>Less</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span></div>
+            <div class="heat-legend"><span>Less</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span>
+              <i class="k-weekend"></i><span>Weekend</span><i class="k-holiday"></i><span>Holiday</span><i class="k-leave"></i><span>Leave</span><i class="oncall-dot"></i><span>On-call</span>
+              <button class="btn ghost sm" id="off-btn" style="margin-left:8px">📅 Mark days</button></div>
           </div>
           <div class="heatmap-wrap"><div id="heatmap" class="heatmap"></div></div>
         </div>
@@ -146,11 +194,186 @@
         </div>
       </section>
 
+      <!-- ── Clients ── -->
+      <section id="view-clients" class="view hidden">
+        <div class="clients-layout">
+          <div class="card client-list-card">
+            <div class="card-head"><h3>Clients</h3><button class="btn ghost sm" data-goto="directory">Manage list</button></div>
+            <input id="client-search" class="input" placeholder="Search clients…" />
+            <ul id="client-list" class="client-list"></ul>
+          </div>
+          <div id="client-detail" class="client-detail"></div>
+        </div>
+      </section>
+
+      <!-- ── Client list (directory) ── -->
+      <section id="view-directory" class="view hidden">
+        <div class="kpis dir-kpis" id="dir-kpis"></div>
+        <div class="card">
+          <div class="filters">
+            <div class="seg" id="dir-tabs">
+              <button data-g="" class="active">All</button><button data-g="mine">My clients</button><button data-g="other">Other clients</button><button data-g="unlisted">Not in list</button>
+            </div>
+            <select id="dir-status" class="input"></select>
+            <select id="dir-priority" class="input"></select>
+            <select id="dir-person" class="input"></select>
+            <input class="input grow" id="dir-search" placeholder="Search clients, people, environments or interfaces…" />
+          </div>
+          <div class="filters dir-actions">
+            <span class="grow"></span>
+            <button class="btn ghost sm" id="dir-csv">Export</button>
+            <button class="btn ghost sm" id="dir-import-btn">⬆ Import sheet</button>
+            <button class="btn primary sm" id="dir-add-btn">+ Add client</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table dir-table">
+              <thead><tr><th>Client</th><th>Priority</th><th>Status</th><th>OIP Tarento</th><th>Bizom</th><th>Interfaces</th><th class="num">Tasks</th><th></th></tr></thead>
+              <tbody id="dir-body"></tbody>
+            </table>
+          </div>
+          <div id="dir-empty" class="empty hidden">No clients match.</div>
+          <div class="muted log-count" id="dir-count"></div>
+        </div>
+      </section>
+
+      <!-- ── Profile ── -->
+      <section id="view-profile" class="view hidden">
+        <div class="card profile-head" id="profile-head"></div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Profile details</h3></div>
+            <form id="pf-name-form" novalidate>
+              <label class="field"><span>Display name</span><input name="name" maxlength="80" autocomplete="name" /></label>
+              <label class="field"><span>Email</span><input name="email" disabled /></label>
+              <div id="pf-name-error" class="form-error"></div>
+              <button class="btn primary sm" type="submit">Save name</button>
+            </form>
+            <hr class="sep" />
+            <div class="field">
+              <span>My name in the client list (OIP Tarento POC)</span>
+              <div class="inline-add"><select id="pf-me" class="input grow"></select><button class="btn ghost sm" id="pf-me-save" type="button">Save &amp; re-mark my clients</button></div>
+              <small class="hint">Clients where you are the OIP Tarento POC are shown as <b>My clients</b>.</small>
+            </div>
+            <hr class="sep" />
+            <div class="field">
+              <span>Started on this project</span>
+              <div class="inline-add"><input type="date" id="pf-start" class="input grow" /><button class="btn ghost sm" id="pf-start-save" type="button">Save</button></div>
+              <small class="hint">Working days, the report's default range and the activity calendar count from this date.</small>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Change password</h3></div>
+            <form id="pf-pw-form" novalidate>
+              <label class="field"><span>Current password</span><input name="current" type="password" autocomplete="current-password" /></label>
+              <label class="field"><span>New password</span><input name="next" type="password" autocomplete="new-password" minlength="6" /></label>
+              <label class="field"><span>Confirm new password</span><input name="confirm" type="password" autocomplete="new-password" /></label>
+              <div id="pf-pw-error" class="form-error"></div>
+              <button class="btn primary sm" type="submit">Update password</button>
+            </form>
+            <p id="pf-pw-google" class="muted hidden">You sign in with Google, so your password is managed in your Google account.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head"><h3>Email</h3><span id="pf-verified"></span></div>
+            <div id="pf-verify-row" class="inline-add hidden">
+              <span class="muted grow">Your email is not verified yet.</span>
+              <button class="btn ghost sm" id="pf-verify-btn" type="button">Send verification email</button>
+            </div>
+            <form id="pf-email-form" novalidate>
+              <label class="field"><span>New email</span><input name="email" type="email" autocomplete="email" /></label>
+              <label class="field pw-only"><span>Current password</span><input name="current" type="password" autocomplete="current-password" /></label>
+              <div id="pf-email-error" class="form-error"></div>
+              <button class="btn ghost sm" type="submit">Change email</button>
+              <p class="hint" style="margin:8px 0 0">We'll send a confirmation link to the new address. The change takes effect once you click it.</p>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Your data</h3></div>
+            <p class="muted" style="margin-top:0">Download a copy of everything you've logged, for your appraisal or as a backup.</p>
+            <div class="data-actions">
+              <button class="btn ghost sm" id="pf-backup" type="button">⬇ Full backup (JSON)</button>
+              <button class="btn ghost sm" id="pf-csv-work" type="button">⬇ Work log (CSV)</button>
+              <button class="btn ghost sm" id="pf-csv-clients" type="button">⬇ Client list (CSV)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card danger-zone">
+          <div class="card-head"><h3>Delete account</h3></div>
+          <p class="muted" style="margin-top:0">Permanently deletes your account, <b>all your logged work</b> and your client list. This cannot be undone, so download a backup first.</p>
+          <form id="pf-delete-form" class="filters" novalidate>
+            <input class="input" name="confirm" placeholder="Type DELETE to confirm" autocomplete="off" />
+            <input class="input pw-only" name="current" type="password" placeholder="Current password" autocomplete="current-password" />
+            <button class="btn danger sm" type="submit">Delete my account</button>
+          </form>
+          <div id="pf-delete-error" class="form-error" style="margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- ── On-call ── -->
+      <section id="view-oncall" class="view hidden">
+        <div class="card oc-mark">
+          <div class="oc-mark-row">
+            <b>Mark on-call</b>
+            <label class="muted">from <input type="date" class="input" id="oc-start" /></label>
+            <button class="btn ghost sm" id="oc-this-week">This week</button>
+            <label class="muted">for <select class="input" id="oc-len"><option value="7" selected>1 week (7 days)</option><option value="14">2 weeks (14 days)</option><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option></select></label>
+            <button class="btn primary sm" id="oc-mark">Mark week</button>
+            <span class="grow"></span>
+            <div class="seg oc-year-nav"><button id="oc-prev" title="Previous year">‹</button><button class="active" id="oc-year"></button><button id="oc-next" title="Next year">›</button></div>
+          </div>
+          <div class="muted oc-preview" id="oc-preview"></div>
+        </div>
+        <div class="kpis" id="oc-kpis"></div>
+        <div class="grid grid-2-1">
+          <div class="card">
+            <div class="card-head"><h3>On-call per month</h3><span class="muted">days</span></div>
+            <div class="chart-box"><canvas id="chart-oncall"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>How days are counted</h3></div>
+            <ul class="oc-legend">
+              <li><i class="oc-weekday"></i><div><b>Weekday after work</b><small>Mon–Fri on-call after working hours</small></div></li>
+              <li><i class="oc-weekend"></i><div><b>Weekend</b><small>Saturday & Sunday on-call</small></div></li>
+              <li><i class="oc-holiday"></i><div><b>Holiday</b><small>a weekday you marked as a holiday in <i>Holidays &amp; leaves</i></small></div></li>
+            </ul>
+            <p class="muted" style="font-size:12px;margin:10px 0 0">Click any day on the calendar below to add or remove it, e.g. when you swap a day with a teammate.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Calendar</h3><span class="muted" style="font-size:12px">Click a day to mark it</span></div>
+          <div class="heatmap-wrap"><div id="oc-cal" class="heatmap oc-cal"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>On-call weeks</h3></div>
+          <div id="oc-list"></div>
+        </div>
+      </section>
+
+      <!-- ── Duplicates ── -->
+      <section id="view-dupes" class="view hidden">
+        <div class="kpis" id="dup-kpis"></div>
+        <div class="card">
+          <div class="filters">
+            <div class="seg" id="dup-tabs"></div>
+            <span class="grow"></span>
+            <button class="btn ghost sm hidden" id="dup-reset"></button>
+          </div>
+          <div id="dup-list"></div>
+        </div>
+      </section>
+
       <!-- ── Work log ── -->
       <section id="view-log" class="view hidden">
         <div class="card">
           <div class="filters">
             <input id="f-q" class="input grow" placeholder="Search ticket, client, interface, notes…" />
+            <select id="f-client" class="input client-select"><option value="">All clients</option></select>
             <select id="f-type" class="input"><option value="">All types</option></select>
             <select id="f-owner" class="input">
               <option value="">Mine + others</option><option value="mine">My job</option><option value="others">Others' job</option>
@@ -159,11 +382,12 @@
             <input id="f-from" type="date" class="input" title="From" />
             <input id="f-to" type="date" class="input" title="To" />
             <button class="btn ghost sm" id="f-clear">Clear</button>
+            <button class="btn ghost sm" id="log-import">⬆ Import work</button>
             <button class="btn ghost sm" id="log-csv">Export CSV</button>
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th>Date</th><th>Type</th><th>Ticket</th><th>Client</th><th>Interface</th><th>Owner</th><th>Status</th><th class="num">Hrs</th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Type</th><th>Ticket</th><th>Client</th><th>Interface</th><th>Owner</th><th>QA document</th><th>Status / pattern</th><th>Interface type</th><th></th></tr></thead>
               <tbody id="log-body"></tbody>
             </table>
           </div>
@@ -178,7 +402,9 @@
           <div class="filters">
             <label class="inline">From <input id="r-from" type="date" class="input" /></label>
             <label class="inline">To <input id="r-to" type="date" class="input" /></label>
+            <select id="r-client" class="input client-select"><option value="">All clients</option></select>
             <div class="seg" id="r-quick">
+              <button data-quick="start" class="hidden">Since joining</button>
               <button data-quick="ytd">This year</button>
               <button data-quick="last-year">Last year</button>
               <button data-quick="12m">Last 12 months</button>
@@ -203,20 +429,43 @@
       </div>
       <div class="type-picker" id="type-picker"></div>
       <div class="form-grid">
-        <label class="field"><span>Date *</span><input name="date" type="date" required /></label>
-        <label class="field"><span>Ticket number *</span><input name="ticket" placeholder="e.g. INC0012345" required /></label>
-        <label class="field"><span>Client name *</span><input name="client" list="dl-clients" required /></label>
-        <label class="field"><span>Interface name *</span><input name="iface" list="dl-ifaces" required /></label>
-        <label class="field"><span>Status</span><select name="status" id="f-dlg-status"></select></label>
-        <label class="field"><span>Hours spent</span><input name="hours" type="number" min="0" step="0.25" placeholder="optional" /></label>
+        <label class="field"><span>Date *</span><input name="date" type="date" required /><small class="hint hidden" id="date-hint"></small></label>
+        <div class="field"><span>Ticket number * <a class="ticket-open hidden" id="ticket-open" target="_blank" rel="noopener">Open ticket ↗</a></span><input name="ticket" placeholder="e.g. 86527" required /></div>
+        <div class="field">
+          <span>Client *</span>
+          <select name="client" id="dlg-client"></select>
+          <input class="hidden" id="dlg-client-text" list="dl-clients-all" autocomplete="off" maxlength="80" placeholder="Start typing a client name…" />
+          <small class="hint hidden" id="client-hint"></small>
+          <div class="inline-add hidden" id="dlg-client-add">
+            <input class="input grow" id="dlg-client-new" placeholder="New client name" maxlength="80" />
+            <select class="input" id="dlg-client-group" title="Group"><option value="other">Other client</option><option value="mine">My client</option></select>
+            <button type="button" class="icon-btn" id="dlg-client-cancel" title="Back to list">↩</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Interface name *</span>
+          <input name="iface" list="dl-ifaces" autocomplete="off" required maxlength="120" />
+          <small class="hint" id="iface-hint"></small>
+        </div>
+        <div class="field hidden" id="category-field">
+          <span>Category *</span>
+          <input name="category" list="dl-categories" autocomplete="off" maxlength="60" placeholder="Incident, Resync or type your own" />
+        </div>
+        <label class="field" id="status-field"><span>Status</span><select name="status" id="f-dlg-status"></select></label>
+        <label class="field hidden" id="pattern-field"><span>Integration pattern *</span><select name="pattern" id="f-dlg-pattern"></select></label>
+        <div class="field" id="itype-field"><span>Interface type</span><input name="ifaceType" list="dl-itypes" autocomplete="off" maxlength="60" placeholder="e.g. Primary Sales, Customer Master" /><small class="hint" id="itype-hint"></small></div>
       </div>
-      <label class="check">
-        <input type="checkbox" name="isMine" checked />
-        <span><b>This is my job</b><small>Untick if you did it for a teammate or as support on someone else's ticket</small></span>
-      </label>
+      <div class="form-grid hidden" id="doc-row">
+        <div class="field"><span>QA document link</span><input name="docUrl" type="url" inputmode="url" autocomplete="off" placeholder="Paste SharePoint / Drive / Confluence link" /></div>
+        <div class="field"><span>Document name</span><input name="docName" maxlength="200" placeholder="Filled in from the link" /><small class="hint" id="doc-hint"></small></div>
+      </div>
       <label class="field"><span>Notes</span><textarea name="notes" rows="3" placeholder="What did you do? Outcome, root cause, learnings…"></textarea></label>
+      <div id="dup-warn" class="dup-warn hidden"></div>
       <div id="work-error" class="form-error"></div>
       <div class="dialog-foot">
+        <label class="check-inline" id="own-row" title="Untick if you did it for a teammate or as support on someone else's ticket">
+          <input type="checkbox" name="isMine" checked /><span>This is my job</span>
+        </label>
         <button type="button" class="btn danger sm hidden" id="dlg-delete">Delete</button>
         <span class="grow"></span>
         <button type="button" class="btn ghost" data-close>Cancel</button>
@@ -225,10 +474,142 @@
       </div>
     </form>
   </dialog>
-  <datalist id="dl-clients"></datalist>
   <datalist id="dl-ifaces"></datalist>
+  <datalist id="dl-categories"></datalist>
+  <datalist id="dl-itypes"></datalist>
+  <datalist id="dl-clients-all"></datalist>
+  <datalist id="dl-envs"></datalist>
+  <datalist id="dl-people"></datalist>
+  <datalist id="dl-people-bizom"></datalist>
 
+  <!-- ═════════════ CLIENT ADD / EDIT ═════════════ -->
+  <dialog id="client-dialog" class="dialog">
+    <form id="client-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="cdlg-title">Add client</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field"><span>Client name *</span><input name="name" maxlength="80" required /></label>
+        <label class="field"><span>Group</span><select name="group"><option value="mine">My client</option><option value="other">Other client</option></select></label>
+        <label class="field"><span>Priority</span><select name="priority"></select></label>
+        <label class="field"><span>Status</span><select name="status"></select></label>
+        <label class="field"><span>Environment / type</span><input name="env" list="dl-envs" placeholder="e.g. New Prod, Old Prod" /></label>
+        <label class="field" id="cdlg-ifaces-field"><span>Interfaces</span><input name="ifaces" placeholder="comma separated (optional)" /></label>
+        <label class="field"><span>OIP Tarento POC</span><input name="oipPoc" list="dl-people" /></label>
+        <label class="field"><span>OIP Tarento SPOC</span><input name="oipSpoc" list="dl-people" /></label>
+        <label class="field"><span>Bizom POC</span><input name="bizomPoc" list="dl-people-bizom" /></label>
+        <label class="field"><span>Bizom SPOC</span><input name="bizomSpoc" list="dl-people-bizom" /></label>
+      </div>
+      <div id="cdlg-error" class="form-error"></div>
+      <div class="dialog-foot">
+        <button type="button" class="btn danger sm hidden" id="cdlg-delete">Remove client</button>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ═════════════ IMPORT CLIENT SHEET ═════════════ -->
+  <dialog id="import-dialog" class="dialog wide">
+    <div class="dialog-pad">
+      <div class="dialog-head">
+        <h2>Update client list from sheet</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div id="imp-step1">
+        <p class="muted" style="margin-top:0;line-height:1.6">Upload the client sheet (<b>.xlsx</b>, <b>.csv</b>) or paste it straight from Excel, including the header row.
+          Columns are matched by their headers: <i>Client Name, Priority, Environment / Type, OIP Tarento POC, OIP Tarento SPOC, Bizom POC, Bizom SPOC, Status</i>.
+          You'll see every change before anything is saved.</p>
+        <label class="dropzone" id="imp-drop">
+          <input type="file" id="imp-file" accept=".xlsx,.xls,.csv,.tsv,.txt" />
+          <span id="imp-file-label">📄 Choose a file or drop it here</span>
+        </label>
+        <textarea id="imp-paste" class="input imp-paste" rows="6" placeholder="…or paste the sheet here"></textarea>
+        <div id="imp-error" class="form-error"></div>
+        <div class="dialog-foot"><span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="imp-preview">Preview changes</button></div>
+      </div>
+      <div id="imp-step2" class="hidden">
+        <div class="imp-summary" id="imp-summary"></div>
+        <div class="imp-list" id="imp-list"></div>
+        <div id="imp-error2" class="form-error"></div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" id="imp-back">← Back</button>
+          <span class="grow"></span>
+          <span class="muted" id="imp-selected"></span>
+          <button type="button" class="btn ghost" data-close>Cancel</button>
+          <button type="button" class="btn primary" id="imp-apply">Apply selected changes</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ═════════════ IMPORT WORK ═════════════ -->
+  <dialog id="wimp-dialog" class="dialog wide">
+    <div class="dialog-pad">
+      <div class="dialog-head">
+        <h2>Import work</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div id="wimp-step1">
+        <p class="muted" style="margin-top:0;line-height:1.6">Paste rows straight from Excel, or upload a <b>.xlsx</b> / <b>.csv</b> file. With a header row, columns are matched by name.
+          Without one, they're read in this order:<br><i>Ticket · Client · Type · Date · Interface · Pattern · Interface type · My job (YES/NO) · Notes</i><br>For QA sheets: <i>… · Interface type · Document link · Document name</i>.<br>
+          Type can be <i>Enhancement</i>, <i>Change Request</i>, <i>QA</i> or <i>Other-Resync</i> / <i>Other-Incident</i> / <i>Other-anything</i>. You'll check every row before anything is saved.</p>
+        <label class="dropzone">
+          <input type="file" id="wimp-file" accept=".xlsx,.xls,.csv,.tsv,.txt" />
+          <span id="wimp-file-label">📄 Choose a file or drop it here</span>
+        </label>
+        <textarea id="wimp-paste" class="input imp-paste" rows="8" placeholder="…or paste the rows here"></textarea>
+        <div id="wimp-error" class="form-error"></div>
+        <div class="dialog-foot"><span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" id="wimp-preview">Preview</button></div>
+      </div>
+      <div id="wimp-step2" class="hidden">
+        <div class="imp-summary" id="wimp-summary"></div>
+        <div class="filters wimp-opts">
+          <label>Dates are <select class="input" id="wimp-datefmt"><option value="mdy">MM/DD/YYYY</option><option value="dmy">DD/MM/YYYY</option></select></label>
+          <label>If the pattern contradicts the interface name, use <select class="input" id="wimp-patrule"><option value="name">the interface name</option><option value="sheet">the sheet value</option></select></label>
+        </div>
+        <div id="wimp-clients"></div>
+        <div class="imp-list">
+          <table class="table wimp-table">
+            <thead><tr><th><input type="checkbox" id="wimp-all" title="Select all" /></th><th class="num">Row</th><th>Ticket</th><th>Date</th><th>Type</th><th>Client</th><th>Interface</th><th>Pattern</th><th>Interface type</th><th>Owner</th><th>Check</th></tr></thead>
+            <tbody id="wimp-body"></tbody>
+          </table>
+        </div>
+        <div id="wimp-error2" class="form-error"></div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" id="wimp-back">← Back</button>
+          <span class="grow"></span>
+          <button type="button" class="btn ghost" data-close>Cancel</button>
+          <button type="button" class="btn primary" id="wimp-apply">Add selected</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ═════════════ HOLIDAYS & LEAVES ═════════════ -->
+  <dialog id="off-dialog" class="dialog">
+    <form id="off-form" novalidate>
+      <div class="dialog-head">
+        <h2>Mark on-call, leave or holiday</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid">
+        <label class="field"><span>Date *</span><input name="from" type="date" required /></label>
+        <label class="field"><span>To (for several days)</span><input name="to" type="date" /></label>
+        <label class="field"><span>Mark as</span><select name="kind"><option value="oncall">On-call</option><option value="leave">Leave</option><option value="holiday">Holiday</option></select></label>
+        <label class="field" id="off-note-field"><span>Note</span><input name="note" maxlength="80" placeholder="e.g. Gandhi Jayanti, sick leave" /></label>
+      </div>
+      <small class="muted" id="off-help"></small>
+      <div id="off-error" class="form-error" style="margin-top:6px"></div>
+      <div class="dialog-foot"><span class="grow"></span><button type="button" class="btn ghost" data-close>Close</button><button type="submit" class="btn primary">Mark day(s)</button></div>
+      <div id="off-list" class="off-list"></div>
+    </form>
+  </dialog>
+
+  <div id="day-menu" class="day-menu hidden" role="menu"></div>
   <div id="toast" class="toast"></div>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=20261212d"></script>
 </body>
 </html>
